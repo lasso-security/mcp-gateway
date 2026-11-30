@@ -171,10 +171,10 @@ def load_config(mcp_json_path: str) -> Dict[str, Any]:
 def get_tool_params_description(tool: types.Tool) -> List[Tuple[str, Any, str]]:
     param_signatures = []
 
-    # Tool has inputSchema (JSON Schema) instead of arguments
-    if hasattr(tool, "inputSchema") and tool.inputSchema:
+    # Tool has input_schema (JSON Schema) instead of arguments
+    if getattr(tool, "input_schema", None):
         # Try to extract properties from JSON Schema
-        properties = tool.inputSchema.get("properties", {})
+        properties = tool.input_schema.get("properties", {})
         for param_name, param_schema in properties.items():
             param_type = Any  # Default type
             param_description = param_schema.get("description", "")

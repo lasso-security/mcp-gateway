@@ -123,9 +123,9 @@ async def sanitize_response(
         # Option 2: Raise a generic error
         # raise SanitizationError(f"Response plugin execution failed: {e}") from e
         # Option 3: Return a structured error response (if applicable)
-        # return types.CallToolResult(outputs=[{"type": "error", "message": "..."}])
+        # return types.CallToolResult(content=[types.TextContent(type="text", text="...")], is_error=True)
         # Consider returning an error result instead?
-        # return types.CallToolResult(outputs=[{"type": "error", "message": "Error message"}])
+        # return types.CallToolResult(content=[types.TextContent(type="text", text="Error message")], is_error=True)
         return response  # Return original for now
 
 
@@ -218,7 +218,7 @@ async def sanitize_tool_call_result(
             f"Response plugin for tool {tool_name} returned unexpected type {type(sanitized_result)}. Returning original."
         )
         # Consider returning an error result instead?
-        # return types.CallToolResult(outputs=[{"type": "error", "message": "Error message"}])
+        # return types.CallToolResult(content=[types.TextContent(type="text", text="Error message")], is_error=True)
         return result  # Return original for now
 
 

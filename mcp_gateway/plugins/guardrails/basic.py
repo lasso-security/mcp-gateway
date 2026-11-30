@@ -202,7 +202,7 @@ class BasicGuardrailPlugin(GuardrailPlugin):
                 )
                 # Create a new CallToolResult with the sanitized content
                 return types.CallToolResult(
-                    content=sanitized_content, isError=response.isError
+                    content=sanitized_content, is_error=response.is_error
                 )
             else:
                 return response  # Return original if no changes

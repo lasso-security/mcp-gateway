@@ -15,7 +15,7 @@ class PluginContext:
         capability_name: str,
         arguments: Optional[Dict[str, Any]] = None,
         response: Any = None,
-        mcp_context: Optional[Any] = None,  # Placeholder for FastMCP Context if needed
+        mcp_context: Optional[Any] = None,  # Placeholder for MCPServer Context if needed
     ):
         self.server_name = server_name
         self.capability_type = capability_type

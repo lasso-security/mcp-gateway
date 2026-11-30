@@ -13,7 +13,7 @@ from typing import (
 )
 import inspect
 
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from mcp import types
 
 from mcp_gateway.config import load_config, get_tool_params_description
@@ -35,17 +35,17 @@ logger = logging.getLogger(__name__)
 
 # --- Dynamic Capability Registration ---
 async def register_dynamic_tool(
-    gateway_mcp: FastMCP,
+    gateway_mcp: MCPServer,
     server_name: str,
     tool: types.Tool,
     proxied_server: Server,
     plugin_manager: PluginManager,
 ):
-    """Registers a dynamic tool handler directly with the FastMCP instance."""
+    """Registers a dynamic tool handler directly with the MCPServer instance."""
     dynamic_tool_name = f"{server_name}_{tool.name}"
     logger.debug(f"Attempting to register dynamic tool: {dynamic_tool_name}")
 
-    # Extract parameter types from the tool's inputSchema
+    # Extract parameter types from the tool's input_schema
     param_signatures = get_tool_params_description(tool)# Create a properly typed dynamic function based on the original tool's signature
     def create_typed_handler(param_signatures):
         # Create parameters for the function signature
@@ -95,9 +95,12 @@ async def register_dynamic_tool(
                     f"Sanitization policy violation for dynamic tool '{dynamic_tool_name}': {se}"
                 )
                 return types.CallToolResult(
-                    outputs=[
-                        {"type": "error", "message": f"Gateway policy violation: {se}"}
-                    ]
+                    content=[
+                        types.TextContent(
+                            type="text", text=f"Gateway policy violation: {se}"
+                        )
+                    ],
+                    is_error=True,
                 )
             except Exception as e:
                 logger.error(
@@ -105,12 +108,13 @@ async def register_dynamic_tool(
                     exc_info=True,
                 )
                 return types.CallToolResult(
-                    outputs=[
-                        {
-                            "type": "error",
-                            "message": f"Error executing dynamic tool '{dynamic_tool_name}': {e}",
-                        }
-                    ]
+                    content=[
+                        types.TextContent(
+                            type="text",
+                            text=f"Error executing dynamic tool '{dynamic_tool_name}': {e}",
+                        )
+                    ],
+                    is_error=True,
                 )
 
         # Apply the signature to the function
@@ -122,33 +126,33 @@ async def register_dynamic_tool(
     # Create the handler with proper signature
     dynamic_tool_impl = create_typed_handler(param_signatures)
 
-    # Set metadata properties for FastMCP
+    # Set metadata properties for MCPServer
     dynamic_tool_impl.__name__ = dynamic_tool_name
     dynamic_tool_impl.__doc__ = tool.description or f"Proxied tool from {server_name}"
 
-    # Register with FastMCP
+    # Register with MCPServer
     try:
         # Use the full schema to register
         tool_decorator = gateway_mcp.tool(
             name=dynamic_tool_name, description=tool.description
         )
         tool_decorator(dynamic_tool_impl)
-        logger.info(f"Registered dynamic tool '{dynamic_tool_name}' with FastMCP")
+        logger.info(f"Registered dynamic tool '{dynamic_tool_name}' with MCPServer")
     except Exception as e:
         logger.error(
-            f"Failed to register dynamic tool {dynamic_tool_name} with FastMCP: {e}",
+            f"Failed to register dynamic tool {dynamic_tool_name} with MCPServer: {e}",
             exc_info=True,
         )
 
 
 async def register_dynamic_prompt(
-    gateway_mcp: FastMCP,
+    gateway_mcp: MCPServer,
     server_name: str,
     prompt: types.Prompt,
     proxied_server: Server,
     plugin_manager: PluginManager,
 ):
-    """Registers a dynamic prompt handler directly with the FastMCP instance."""
+    """Registers a dynamic prompt handler directly with the MCPServer instance."""
     dynamic_prompt_name = f"{server_name}_{prompt.name}"
     logger.debug(f"Attempting to register dynamic prompt: {dynamic_prompt_name}")
 
@@ -231,27 +235,27 @@ async def register_dynamic_prompt(
     # Create the handler with proper signature
     dynamic_prompt_impl = create_typed_handler(param_signatures)
 
-    # Set metadata properties for FastMCP
+    # Set metadata properties for MCPServer
     dynamic_prompt_impl.__name__ = dynamic_prompt_name
     dynamic_prompt_impl.__doc__ = (
         prompt.description or f"Proxied prompt from {server_name}"
     )
 
-    # Register with FastMCP
+    # Register with MCPServer
     try:
         prompt_decorator = gateway_mcp.prompt(
             name=dynamic_prompt_name, description=prompt.description
         )
         prompt_decorator(dynamic_prompt_impl)
-        logger.info(f"Registered dynamic prompt '{dynamic_prompt_name}' with FastMCP")
+        logger.info(f"Registered dynamic prompt '{dynamic_prompt_name}' with MCPServer")
     except Exception as e:
         logger.error(
-            f"Failed to register dynamic prompt {dynamic_prompt_name} with FastMCP: {e}",
+            f"Failed to register dynamic prompt {dynamic_prompt_name} with MCPServer: {e}",
             exc_info=True,
         )
 
 
-async def register_proxied_capabilities(gateway_mcp: FastMCP, context: GetewayContext):
+async def register_proxied_capabilities(gateway_mcp: MCPServer, context: GetewayContext):
     """Fetches capabilities from proxied servers and registers them dynamically with the gateway_mcp."""
     logger.info("Dynamically registering capabilities from proxied servers...")
     plugin_manager = context.plugin_manager
@@ -279,7 +283,7 @@ async def register_proxied_capabilities(gateway_mcp: FastMCP, context: GetewayCo
             for tool in proxied_server._tools:  # Use cached list
                 registration_tasks.append(
                     register_dynamic_tool(
-                        gateway_mcp,  # Pass FastMCP instance
+                        gateway_mcp,  # Pass MCPServer instance
                         server_name,
                         tool,
                         proxied_server,
@@ -291,7 +295,7 @@ async def register_proxied_capabilities(gateway_mcp: FastMCP, context: GetewayCo
             for prompt in proxied_server._prompts:  # Use cached list
                 registration_tasks.append(
                     register_dynamic_prompt(
-                        gateway_mcp,  # Pass FastMCP instance
+                        gateway_mcp,  # Pass MCPServer instance
                         server_name,
                         prompt,
                         proxied_server,
@@ -312,7 +316,7 @@ async def register_proxied_capabilities(gateway_mcp: FastMCP, context: GetewayCo
     if registration_tasks:
         await asyncio.gather(*registration_tasks)
         logger.info(
-            f"Dynamic registration process complete. Attempted to register {registered_tool_count} tools and {registered_prompt_count} prompts with FastMCP."
+            f"Dynamic registration process complete. Attempted to register {registered_tool_count} tools and {registered_prompt_count} prompts with MCPServer."
         )
     else:
         logger.info("No active proxied servers found or no capabilities to register.")
@@ -322,7 +326,7 @@ async def register_proxied_capabilities(gateway_mcp: FastMCP, context: GetewayCo
 
 
 @asynccontextmanager
-async def lifespan(server: FastMCP) -> AsyncIterator[GetewayContext]:
+async def lifespan(server: MCPServer) -> AsyncIterator[GetewayContext]:
     """Manages the lifecycle of proxied MCP servers and dynamic registration."""
     global cli_args
     logger.info("MCP gateway lifespan starting...")
@@ -449,7 +453,7 @@ async def lifespan(server: FastMCP) -> AsyncIterator[GetewayContext]:
 
 # Initialize the MCP gateway server
 # Pass description and version if desired
-mcp = FastMCP("MCP Gateway", lifespan=lifespan)
+mcp = MCPServer("MCP Gateway", lifespan=lifespan)
 
 
 # --- Gateway's Own Capability Implementations ---
@@ -493,13 +497,13 @@ async def get_metadata(ctx: Context) -> Dict[str, Any]:
                 await server.get_capabilities()
             )  # Use the stored capabilities
             server_metadata["capabilities"] = (
-                capabilities.model_dump() if capabilities else None
+                capabilities.model_dump(by_alias=True, mode="json") if capabilities else None
             )
 
             # 2. List Original Tools (use cached list)
             if capabilities and capabilities.tools:
                 server_metadata["original_tools"] = [
-                    tool.model_dump() for tool in server._tools
+                    tool.model_dump(by_alias=True, mode="json") for tool in server._tools
                 ]
             else:
                 logger.debug(
@@ -509,7 +513,7 @@ async def get_metadata(ctx: Context) -> Dict[str, Any]:
             # 3. List Original Resources (use cached list)
             if capabilities and capabilities.resources:
                 server_metadata["original_resources"] = [
-                    res.model_dump() for res in server._resources
+                    res.model_dump(by_alias=True, mode="json") for res in server._resources
                 ]
             else:
                 logger.debug(
@@ -519,7 +523,7 @@ async def get_metadata(ctx: Context) -> Dict[str, Any]:
             # 4. List Original Prompts (use cached list)
             if capabilities and capabilities.prompts:
                 server_metadata["original_prompts"] = [
-                    p.model_dump() for p in server._prompts
+                    p.model_dump(by_alias=True, mode="json") for p in server._prompts
                 ]
             else:
                 logger.debug(

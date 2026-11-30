@@ -151,7 +151,7 @@ class PresidioGuardrailPlugin(GuardrailPlugin):
                     f"Anonymized PII in CallToolResult content for {context.server_name}/{context.capability_name}"
                 )
                 return types.CallToolResult(
-                    content=sanitized_content, isError=response.isError
+                    content=sanitized_content, is_error=response.is_error
                 )
             else:
                 return response  # Return original if no changes
