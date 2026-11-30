@@ -50,7 +50,7 @@ def to_events(context: PluginContext, event: Dict[str, Any]) -> List[Dict[str, A
     if hasattr(context, "arguments"):
         arguments = context.arguments  # type: ignore
     if hasattr(arguments, "model_dump"):
-        arguments = arguments.model_dump()  # type: ignore
+        arguments = arguments.model_dump(by_alias=True)  # type: ignore
     if not isinstance(arguments, dict):
         arguments = {"arguments": arguments}  # edge case
 
@@ -68,7 +68,7 @@ def to_events(context: PluginContext, event: Dict[str, Any]) -> List[Dict[str, A
     response: Dict[str, Any] = {}
     try:
         if hasattr(context_response, "model_dump"):
-            response = context_response.model_dump()  # type: ignore
+            response = context_response.model_dump(by_alias=True)  # type: ignore
         elif (
             isinstance(context_response, tuple) and len(context_response) == 2  # type: ignore
         ):

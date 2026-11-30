@@ -18,7 +18,7 @@ from typing import (
 )
 import inspect
 
-from mcp.server.fastmcp import Context
+from mcp.server.mcpserver import Context
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
