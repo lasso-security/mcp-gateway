@@ -98,8 +98,17 @@ def to_events(context: PluginContext, event: Dict[str, Any]) -> List[Dict[str, A
     if not XetrackParams.FLATTEN_RESPONSE:
         return [event]
 
+    content_items = event.get("content")
+    if (
+        not isinstance(content_items, list)
+        or not content_items
+        or not all(isinstance(item, dict) for item in content_items)
+    ):
+        return [event]
+
+    event.pop("content")
     events = []
-    for content in event.pop("content", []):
+    for content in content_items:
         content_event = event.copy()
         for key, value in content.items():
             content_event[f"content_{key}"] = value
