@@ -65,7 +65,7 @@ def load_servers_config_from_path(config_path: Path) -> Dict[str, Any]:
         return {}  # Return empty dict directly
 
     try:
-        with open(config_path, "r") as f:
+        with open(config_path, encoding="utf-8-sig") as f:
             full_config_data = json.load(f)
 
         # 1. Get the top-level 'mcpServers' dictionary
